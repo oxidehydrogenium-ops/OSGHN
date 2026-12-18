@@ -141,7 +141,10 @@
     0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); }
     50% { transform: translateX(8px); } 75% { transform: translateX(-5px); }
   }
-  #timer twinkle {
+  #timer {
+    color: var(--gold); font-size: 20px; margin-top: 12px;
+  }
+  @keyframes twinkle {
     0%, 100% { box-shadow: 0 0 0 rgba(255, 213, 62, 0); }
     50%      { box-shadow: 0 0 16px rgba(255, 213, 62, .85); }
   }
@@ -198,8 +201,6 @@
 
 <!-- ЭКРАН 3. ЗАДАНИЕ 2: КИНО -->
 <section id="task2" class="task container">
-<!-- ЭКРАН 3. ЗАДАНИЕ 2: КИНО -->
-<section id="task2" class="task container">
   <span class="icon">🎥</span>
   <h2>Задание 2. Кино-ассоциации</h2>
   <p class="hint">Отгадайте 6 новогодних фильмов. Возьмите первые буквы названий и составьте слово — оно укажет, где искать цифру 2.</p>
@@ -233,7 +234,6 @@
   <div class="feedback" id="feedback2"></div>
   <button class="btn" onclick="checkAnswer(2, ['проект'])">Проверить</button>
 </section>
-  
 
 <!-- ЭКРАН 4. ЗАДАНИЕ 3: СНЕЖИНКА -->
 <section id="task3" class="task container">
@@ -365,7 +365,7 @@
       buildProgress();
       const fb = document.getElementById('feedback' + index);
       if (fb) {
-        fb.textContent = '✅ Верно! Цифра ' + digitsOrder[index - 1] + ' ваша!';
+        fb.textContent = '✅ Верно! Цифра ' + digitsOrder[index - 1] + ' ваша! Запишите её — ' + index + '-я цифра кода.';
         fb.className = 'feedback ok';
       }
       setTimeout(() => showTask(index + 1), 1500);
@@ -420,6 +420,8 @@
   }
 
   // ===== Задание 3: снежинка-пазл =====
+  // Цифра спрятана под деталью с индексом 4 (puzzleContents[4] === '5')
+  const DIGIT_PIECE = 4;
   const puzzleContents = ['📦', '📎', '💻', '🚚', '5', '📂', '🗄', '🖨'];
   let opened = [];
   function buildPuzzle() {
@@ -436,10 +438,10 @@
         opened.push(i);
         this.textContent = puzzleContents[i];
         this.classList.add('open');
-        if (i === 4) this.classList.add('digit-cell'); // помечаем ячейку с двойкой
         const fb = document.getElementById('feedback3');
-        if (i === 4) {
-          fb.textContent = '✅ Вы нашли цифру 2 под снежинкой!';
+        if (i === DIGIT_PIECE) {
+          this.classList.add('digit-cell'); // подсвечиваем ячейку с цифрой
+          fb.textContent = '✅ Вы нашли цифру ' + digitsOrder[2] + ' под снежинкой! Это ' + 3 + '-я цифра кода.';
           fb.className = 'feedback ok';
           giveDigit(3);
         }
