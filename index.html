@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Секретная миссия Деда Мороза — новогодний квест</title>
+<style>
+  :root {
+    --red: #d43a3a;
+    --green: #1e7a46;
+    --gold: #f2c14e;
+    --bg: #0f2e4d;
+    --card: #ffffff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(160deg, #0f2e4d 0%, #16405f 55%, #0d2a45 100%);
+    color: #222;
+    min-height: 100vh;
+    padding-bottom: 90px;
+  }
+  .snowflake {
+    position: fixed; top: -40px; color: #fff; opacity: .7;
+    animation: fall linear infinite; z-index: 0; pointer-events: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); }
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+  /* ---------- Экран приветствия ---------- */
+  #intro {
+    text-align: center; color: #fff; padding: 50px 20px 30px;
+  }
+  #intro h1 {
+    font-size: clamp(26px, 5vw, 44px);
+    color: var(--gold); margin-bottom: 14px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  #intro .letter {
+    background: #fffdf5; color: #333; max-width: 620px; margin: 24px auto;
+    padding: 28px; border-radius: 12px; text-align: left;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    font-size: 17px; line-height: 1.6;
+  }
+  #intro .letter .sign { text-align: right; font-style: italic; margin-top: 14px; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer;
+    background: var(--red); color: #fff; font-size: 18px; font-weight: bold;
+    padding: 14px 34px; border-radius: 30px;
+    box-shadow: 0 4px 0 #a02828; transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a02828; }
+
+  /* ---------- Панель прогресса ---------- */
+  #progress-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    background: rgba(10, 30, 50, .92); backdrop-filter: blur(4px);
+    display: none; justify-content: center; gap: 10px; padding: 12px;
+  }
+  .slot {
+    width: 44px; height: 52px; border: 2px dashed var(--gold); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold); font-size: 26px; font-weight: bold;
+  }
+  .slot.filled { border-style: solid; background: rgba(242,193,78,.15); }
+
+  /* ---------- Задания ---------- */
+  .task {
+    display: none; background: var(--card); border-radius: 16px;
+    padding: 28px; margin: 24px auto; max-width: 640px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+    animation: appear .4s ease;
+  }
+  @keyframes appear { from { opacity: 0; transform: translateY(20px); } }
+  .task h2 { color: var(--red); margin-bottom: 6px; }
+  .task .icon { font-size: 34px; }
+  .task p.hint { color: #666; margin: 10px 0 18px; font-style: italic; }
+  .task input[type=text] {
+    width: 100%; padding: 12px; font-size: 17px; border: 2px solid #ddd;
+    border-radius: 8px; margin: 8px 0;
+  }
+  .task input[type=text]:focus { border-color: var(--green); outline: none; }
+  .feedback { min-height: 22px; font-weight: bold; margin: 8px 0; }
+  .feedback.ok { color: var(--green); }
+  .feedback.err { color: var(--red); }
+  .cipher-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+  .cipher-table th, .cipher-table td { border: 1px solid #ccc; padding: 6px; text-align: center; }
+  .cipher-table th { background: #f4ede0; }
+
+  /* Кино-кадры */
+  .movie-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
+  .movie-card {
+    background: #f4ede0; border-radius: 10px; padding: 14px; text-align: center;
+  }
+  .movie-card .emoji { font-size: 34px; }
+
+  /* Снежинка */
+  .puzzle-field { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0; }
+  .piece {
+    width: 74px; height: 74px; border-radius: 10px; cursor: pointer;
+    background: #e8f4ff; border: 2px solid #b8d8f5; font-size: 32px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .2s;
+  }
+  .piece:hover { transform: scale(1.08); }
+  .piece.open { background: #d9f2e3; border-color: var(--green); }
+
+  /* Блиц */
+  .quiz-q { margin: 14px 0; }
+  .quiz-q label { display: block; margin: 5px 0; cursor: pointer; }
+
+  /* Список предметов */
+  .items-list { list-style: none; margin: 14px 0; }
+  .items-list li {
+    background: #f4ede0; border-radius: 8px; padding: 10px 14px; margin: 6px 0;
+  }
+  .items-list li span.letter { font-weight: bold; color: var(--red); }
+
+  /* ---------- Финал ---------- */
+  #final-screen {
+    display: none; text-align: center; color: #fff; padding: 60px 20px;
+    animation: appear .5s ease;
+  }
+  #final-screen h1 { color: var(--gold); font-size: clamp(28px, 6vw, 48px); margin-bottom: 16px; }
+  #final-screen .prize {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3);
+    border-radius: 14px; max-width: 560px; margin: 20px auto; padding: 24px;
+    font-size: 18px; line-height: 1.6;
+  }
+  .code-inputs { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
+  .code-inputs input {
+    width: 56px; height: 64px; text-align: center; font-size: 30px; font-weight: bold;
+    border: 2px solid var(--gold); border-radius: 10px; background: rgba(255,255,255,.95);
+    color: var(--red);
+  }
+  .shake { animation: shake .4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); }
+    50% { transform: translateX(8px); } 75% { transform: translateX(-5px); }
+  }
+  #timer { color: var(--gold); font-size: 20px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<!-- Снег (создаётся скриптом) -->
+
+<!-- ЭКРАН 1. ПРИВЕТСТВИЕ -->
+<section id="intro" class="container">
+  <h1>🎄 Секретная миссия Деда Мороза</h1>
+  <div class="letter">
+    <p>Дорогие коллеги!</p>
+    <p style="margin-top:10px">Я спешил к вам с подарками, но мешок зацепился за дверь —
+    и всё рассыпалось по офису! Чтобы собрать подарки обратно,
+    вам нужно пройти <b>5 испытаний</b> и собрать <b>код из 5 цифр</b>.
+    Каждая цифра — в отдельном конверте.</p>
+    <p style="margin-top:10px">Готовы к приключениям? Тогда вперёд!</p>
+    <p class="sign">— Дед Мороз ❄️</p>
+  </div>
+  <button class="btn" onclick="startQuest()">🚀 Начать квест</button>
+  <div id="timer" style="display:none"></div>
+</section>
+
+<!-- ЭКРАН 2. ЗАДАНИЕ 1: ШИФР -->
+<section id="task1" class="task container">
+  <span class="icon">🔐</span>
+  <h2>Задание 1. Новогодний шифр</h2>
+  <p class="hint">Расшифруйте фразу — она подскажет, где спрятан следующий конверт.</p>
+  <p><b>Зашифровано:</b> <code style="font-size:18px">3-15-14-20-18-1-11-20</code></p>
+  <table class="cipher-table">
+    <tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+    <tr><td>А</td><td>Б</td><td>В</td><td>Г</td><td>Д</td><td>Е</td><td>Ж</td><td>З</td><td>И</td><td>Й</td></tr>
+    <tr><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th></tr>
+    <tr><td>К</td><td>Л</td><td>М</td><td>Н</td><td>О</td><td>П</td><td>Р</td><td>С</td><td>Т</td><td>У</td></tr>
+    <tr><th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th><th>28</th><th>29</th><th>30</th></tr>
+    <tr><td>Ф</td><td>Х</td><td>Ц</td><td>Ч</td><td>Ш</td><td>Щ</td><td>Ъ</td><td>Ы</td><td>Ь</td><td>Э→Ю→Я</td></tr>
+  </table>
+  <input type="text" id="answer1" placeholder="Введите расшифрованное слово">
+  <div class="feedback" id="feedback1"></div>
+  <button class="btn" onclick="checkAnswer(1, ['контракт'])">Проверить</button>
+</section>
+
+<!-- ЭКРАН 3. ЗАДАНИЕ 2: КИНО -->
+<section id="task2" class="task container">
+  <span class="icon">🎥</span>
+  <h2>Задание 2. Кино-ассоциации</h2>
+  <p class="hint">Отгадайте 4 новогодних фильма. Возьмите первые буквы названий и составьте слово — оно укажет, где искать цифру 2.</p>
+  <div class="movie-grid">
+    <div class="movie-card">
+      <div class="emoji">🏠🔫</div>
+      <p>Мальчик остался один и защищает дом от грабителей («Один дома» → О)</p>
+    </div>
+    <div class="movie-card">
+      <div class="emoji">💫🏙️</div>
+      <p>Люди встречаются волею судьбы в старом лифте… («Тариф Новогодний» → Т)</p>
+    </div>
+    <div class="movie-card">
+      <div class="emoji">🎭🎊</div>
+      <p>Праздничный концерт и совсем не тот ведущий («Чародеи» → Ч)</p>
+    </div>
+    <div class="movie-card">
+      <div class="emoji">🎄🌆</div>
+      <p>Друзья попадают в череду новогодних историй («Ёлки» → Ё)</p>
+    </div>
+  </div>
+  <input type="text" id="answer2" placeholder="Слово из первых букв (Ё считаем как Е)">
+  <div class="feedback" id="feedback2"></div>
+  <!-- Допустимые варианты: отчёт / отчет -->
+  <button class="btn" onclick="checkAnswer(2, ['отчёт', 'отчет'])">Проверить</button>
+</section>
+
+<!-- ЭКРАН 4. ЗАДАНИЕ 3: СНЕЖИНКА -->
+<section id="task3" class="task container">
+  <span class="icon">❄️</span>
+  <h2>Задание 3. Снежинка-пазл</h2>
+  <p class="hint">Соберите снежинку: под каждой деталью спрятан фрагмент. Открывайте по одной, пока не найдёте цифру кода!</p>
+  <div class="puzzle-field" id="puzzleField"></div>
+  <div class="feedback" id="feedback3"></div>
+</section>
+
+<!-- ЭКРАН 5. ЗАДАНИЕ 4: ОФИС-КВЕСТ -->
+<section id="task4" class="task container">
+  <span class="icon">👀</span>
+  <h2>Задание 4. Офис-квест на внимательность</h2>
+  <p class="hint">Найдите эти предметы в офисе. На каждом — наклейка с буквой. Соберите из них слово, и вы узнаете, где живёт цифра 4.</p>
+  <ul class="items-list">
+    <li>📁 Красная папка <span class="letter">— буква П</span></li>
+    <li>📅 Календарь на стене <span class="letter">— буква Р</span></li>
+    <li>🪴 Горшок с фикусом <span class="letter">— буква И</span></li>
+    <li>🚪 Табличка у двери <span class="letter">— буква Н</span></li>
+    <li>☕ Кофемашина <span class="letter">— буква Е</span></li>
+    <li>🧊 Холодильник <span class="letter">— буква Т</span></li>
+  </ul>
+  <input type="text" id="answer4" placeholder="Составьте слово из букв">
+  <div class="feedback" id="feedback4"></div>
+  <button class="btn" onclick="checkAnswer(4, ['принтер'])">Проверить</button>
+</section>
+
+<!-- ЭКРАН 6. ЗАДАНИЕ 5: БЛИЦ -->
+<section id="task5" class="task container">
+  <span class="icon">❓</span>
+  <h2>Задание 5. Новогодний блиц</h2>
+  <p class="hint">Ответьте на все 5 вопросов правильно — и получите последнюю цифру!</p>
+  <div class="quiz-q">1. В каком городе находится резиденция российского Деда Мороза?<br>
+    <label><input type="radio" name="q1" value="a"> Великий Устюг</label>
+    <label><input type="radio" name="q1" value="b"> Сочи</label>
+    <label><input type="radio" name="q1" value="c"> Воронеж</label>
+  </div>
+  <div class="quiz-q">2. Какой фильм традиционно смотрят в России под бой курантов?<br>
+    <label><input type="radio" name="q2" value="a"> «Аватар»</label>
+    <label><input type="radio" name="q2" value="b"> «Ирония судьбы»</label>
+    <label><input type="radio" name="q2" value="c"> «Титаник»</label>
+  </div>
+  <div class="quiz-q">3. Что кладут под тарелку в новогоднюю ночь для предсказания?<br>
+    <label><input type="radio" name="q3" value="a"> Ключ</label>
+    <label><input type="radio" name="q3" value="b"> Колечко</label>
+    <label><input type="radio" name="q3" value="c"> Монетку</label>
+  </div>
+  <div class="quiz-q">4. Как зовут самого известного оленя Санта-Клауса?<br>
+    <label><input type="radio" name="q4" value="a"> Рудольф</label>
+    <label><input type="radio" name="q4" value="b"> Гвидон</label>
+    <label><input type="radio" name="q4" value="c"> Буран</label>
+  </div>
+  <div class="quiz-q">5. Сколько раз бьют куранты на Спасской башне в новогоднюю ночь?<br>
+    <label><input type="radio" name="q5" value="a"> 10</label>
+    <label><input type="radio" name="q5" value="b"> 12</label>
+    <label><input type="radio" name="q5" value="c"> 8</label>
+  </div>
+  <div class="feedback" id="feedback5"></div>
+  <button class="btn" onclick="checkQuiz()">Проверить</button>
+</section>
+
+<!-- ЭКРАН 7. ФИНАЛ -->
+<section id="final-screen">
+  <h1>🎁 Поздравляем!</h1>
+  <p style="font-size:20px; max-width:600px; margin:0 auto 30px">
+    Вы собрали все цифры и вернули подарки! Введите код, чтобы открыть волшебный мешок Деда Мороза:</p>
+  <div class="code-inputs">
+    <input type="text" maxlength="1" id="code1">
+    <input type="text" maxlength="1" id="code2">
+    <input type="text" maxlength="1" id="code3">
+    <input type="text" maxlength="1" id="code4">
+    <input type="text" maxlength="1" id="code5">
+  </div>
+  <button class="btn" onclick="checkCode()">🔓 Открыть мешок</button>
+  <div class="feedback" id="codeFeedback" style="color:#ff9c9c; margin-top:12px"></div>
+
+  <div id="success" style="display:none">
+    <div style="font-size:70px">🎉</div>
+    <h2 style="color:var(--gold); margin:14px 0">Мешок открыт!</h2>
+    <div class="prize">
+      <b>Ваши призы:</b><br>
+      🍬 Общий сладкий набор для команды<br>
+      🎅 Мини-сувенир каждому участнику<br>
+      🏆 Звание «Секретный агент Деда Мороза»
+    </div>
+    <p style="color:#cfe3f5; margin-top:20px">Счастливого Нового года! 🥳</p>
+  </div>
+</section>
+
+<!-- ПАНЕЛЬ ПРОГРЕССА -->
+<div id="progress-bar"></div>
+
+<script>
+  // ===== Настройки квеста =====
+  const CORRECT_CODE = '37512'; // поменяйте на свой код!
+  const digitsOrder = [3, 7, 5, 1, 2]; // цифры по порядку выдачи
+
+  // ===== Снег =====
+  function makeSnow() {
+    for (let i = 0; i < 30; i++) {
+      const f = document.createElement('div');
+      f.className = 'snowflake';
+      f.textContent = '❄';
+      f.style.left = Math.random() * 100 + 'vw';
+      f.style.fontSize = (10 + Math.random() * 18) + 'px';
+      f.style.animationDuration = (6 + Math.random() * 8) + 's';
+      f.style.animationDelay = (Math.random() * 8) + 's';
+      document.body.appendChild(f);
+    }
+  }
+  makeSnow();
+
+  // ===== Прогресс =====
+  const collected = [];
+  function buildProgress() {
+    const bar = document.getElementById('progress-bar');
+    bar.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (collected[i] !== undefined ? ' filled' : '');
+      slot.textContent = collected[i] !== undefined ? collected[i] : '?';
+      bar.appendChild(slot);
+    }
+    bar.style.display = 'flex';
+  }
+  function giveDigit(index) {
+    if (collected[index - 1] === undefined) {
+      collected[index - 1] = digitsOrder[index - 1];
+      buildProgress();
+      const fb = document.getElementById('feedback' + index);
+      if (fb) {
+        fb.textContent = '✅ Верно! Цифра ' + digitsOrder[index - 1] + ' ваша!';
+        fb.className = 'feedback ok';
+      }
+      setTimeout(() => showTask(index + 1), 1500);
+    }
+  }
+  function showTask(n) {
+    document.querySelectorAll('.task').forEach(t => t.style.display = 'none');
+    if (n <= 5) {
+      document.getElementById('task' + n).style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      showFinal();
+    }
+  }
+  function startQuest() {
+    document.getElementById('intro').querySelector('.btn').style.display = 'none';
+    buildProgress();
+    startTimer();
+    showTask(1);
+  }
+
+  // ===== Таймер (60 минут) =====
+  function startTimer() {
+    const el = document.getElementById('timer');
+    let left = 60 * 60;
+    el.style.display = 'block';
+    const int = setInterval(() => {
+      const m = String(Math.floor(left / 60)).padStart(2, '0');
+      const s = String(left % 60).padStart(2, '0');
+      el.textContent = '⏳ До конца миссии: ' + m + ':' + s;
+      if (--left < 0) { clearInterval(int); el.textContent = '⏳ Время вышло, но Дед Мороз верит в вас!'; }
+    }, 1000);
+  }
+
+  // ===== Проверка текстовых ответов =====
+  function checkAnswer(n, valid) {
+    const val = document.getElementById('answer' + n).value.trim().toLowerCase();
+    const fb = document.getElementById('feedback' + n);
+
+    // Нормализуем: заменяем Ё на Е, чтобы «отчёт» и «отчет» считались одинаковыми
+    const normalized = val.replace(/ё/g, 'е');
+
+    // Проверяем, совпадает ли нормализованный ввод с любым из допустимых вариантов
+    const isValid = valid.some(option => option.toLowerCase().replace(/ё/g, 'е') === normalized);
+
+    if (isValid) {
+      giveDigit(n);
+    } else {
+      fb.textContent = '❌ Не то! Подумайте ещё — подсказка рядом с заданием.';
+      fb.className = 'feedback err';
+    }
+  }
+
+  // ===== Задание 3: снежинка-пазл =====
+  const puzzleContents = ['🎄', '⭐', '🎁', '❄️', '**ЦИФРА 2**', '🦌', '🕯️', '⛄'];
+  let opened = [];
+  function buildPuzzle() {
+    const field = document.getElementById('puzzleField');
+    const order = [0,1,2,3,4,5,6,7].sort(() => Math.random() - 0.5);
+    order.forEach((item, pos) => {
+      const p = document.createElement('div');
+      p.className = 'piece';
+      p.textContent = '❄';
+      p.dataset.index = item;
+      p.onclick = function () {
+        const i = +this.dataset.index;
+        if (opened.includes(i)) return;
+        opened.push(i);
+        this.textContent = puzzleContents[i];
+        this.classList.add('open');
+        const fb = document.getElementById('feedback3');
+        if (i === 4) {
+          fb.textContent = '✅ Вы нашли цифру 2 под снежинкой!';
+          fb.className = 'feedback ok';
+          giveDigit(3);
+        }
+      };
+      field.appendChild(p);
+    });
+  }
+
+  // ===== Задание 5: викторина =====
+  function checkQuiz() {
+    const answers = ['a', 'b', 'c', 'a', 'b'];
+    let score = 0;
+    for (let i = 1; i <= 5; i++) {
+      const chosen = document.querySelector('input[name="q' + i + '"]:checked');
+      if (chosen && chosen.value === answers[i - 1]) score++;
+    }
+    const fb = document.getElementById('feedback5');
+    if (score === 5) {
+      giveDigit(5);
+    } else {
+      fb.textContent = '❌ Правильных ответов: ' + score + ' из 5. Обсудите спорные вопросы и попробуйте снова!';
+      fb.className = 'feedback err';
+    }
+  }
+
+  // ===== Финал =====
+  function showFinal() {
+    document.querySelectorAll('.task').forEach(t => t.style.display = 'none');
+    document.getElementById('final-screen').style.display = 'block';
+    document.getElementById('progress-bar').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const inputs = document.querySelectorAll('.code-inputs input');
+    inputs.forEach((inp, i) => {
+      inp.oninput = function () {
+        this.value = this.value.replace(/\D/g, '');
+        if (this.value && inputs[i + 1]) inputs[i + 1].focus();
+      };
+    });
+  }
+  function checkCode() {
+    let code = '';
+    for (let i = 1; i <= 5; i++) code += document.getElementById('code' + i).value;
+    const fb = document.getElementById('codeFeedback');
+    if (code === CORRECT_CODE) {
+      fb.textContent = '';
+      document.querySelector('.code-inputs').style.display = 'none';
+      document.querySelector('#final-screen .btn').style.display = 'none';
+      document.getElementById('success').style.display = 'block';
+      // Мини-салют
+      for (let j = 0; j < 40; j++) {
+        setTimeout(() => makeSnow(), j * 60);
+      }
+    } else {
+      fb.textContent = '❌ Код не подходит. Проверьте цифры ещё раз!';
+      document.querySelector('.code-inputs').classList.add('shake');
+      setTimeout(() => document.querySelector('.code-inputs').classList.remove('shake'), 500);
+    }
+  }
+
+  // Запуск снежинки при показе задания 3
+  const origShowTask = showTask;
+  showTask = function (n) {
+    origShowTask(n);
+    if (n === 3 && !document.getElementById('puzzleField').hasChildNodes()) buildPuzzle();
+  };
+</script>
+</body>
+</html>
