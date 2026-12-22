@@ -460,6 +460,9 @@
     }
   }
   function startQuest() {
+    const el = document.querySelector('.letter');
+    if (el) el.style.display = 'none';
+
     document.getElementById('intro').querySelector('.btn').style.display = 'none';
     buildProgress();
     startTimer();
